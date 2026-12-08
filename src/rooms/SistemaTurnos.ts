@@ -481,7 +481,9 @@ export class SistemaTurnos {
         }
 
         this.iniciarTurnoEfectivo(jugador);
-        this.sala.agregarRegistro(`¡Es el turno de ${Utilidades.obtenerNombreVisual(jugador)}!`);
+        if (jugador.estaVivo && this.sala.state.jugadores.get(_idJugador) === jugador) {
+            this.sala.agregarRegistro(`¡Es el turno de ${Utilidades.obtenerNombreVisual(jugador)}!`);
+        }
         return false;
     }
 
@@ -490,7 +492,21 @@ export class SistemaTurnos {
     // =========================================================================
 
     public iniciarTurnoEfectivo(jugador: Jugador): void {
+        const idJugador = Utilidades.obtenerSessionIdDeJugador(this.sala, jugador);
+        this.sala.sistemaEmociones.alIniciarTurno(jugador);
+
+        if (!idJugador || this.sala.state.jugadores.get(idJugador) !== jugador) {
+            return;
+        }
+        if (!jugador.estaVivo) {
+            if (this.sala.state.estadoJuego === "Jugando") {
+                this.programarAvanceDeTurno(idJugador);
+            }
+            return;
+        }
+
         this.sala.motorEventos.disparar(jugador, "onIniciarTurno", jugador);
+        this.sala.sistemaEmociones.recalcularJugador(jugador);
         this.sala.repartirCartas(jugador, 2, "turno");
 
         // Snapshot limpio al comenzar la fase activa del turno
@@ -542,6 +558,7 @@ export class SistemaTurnos {
         Utilidades.restarEfecto(jugador, "gravitacional", 1);
         Utilidades.restarEfecto(jugador, "fuego", 1);
         Utilidades.restarEfecto(jugador, "bloqueado", 1);
+        this.sala.sistemaEmociones.alTerminarTurno(jugador);
     }
 
     // =========================================================================
@@ -560,6 +577,7 @@ export class SistemaTurnos {
         this.sala.reproducirSfx({ sfx: "kazumaRevive", silencio: true });
         jugador.spriteAvatarOpcional = "Kazuma blanco";
         jugador.beneficiarseDeSuMuerte = false;
+        this.sala.sistemaEmociones.alRevivirJugador(jugador);
         this.sala.gestorMusica.actualizarAutomatica();
     }
 

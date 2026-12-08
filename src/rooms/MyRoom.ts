@@ -17,6 +17,7 @@ import { SistemaCombate } from "./SistemaCombate.js";
 import { SistemaInteracciones, type OpcionCartaConfig } from "./SistemaInteracciones.js";
 import { SistemaRuleta } from "./SistemaRuleta.js";
 import { SistemaTiempo } from "./SistemaTiempo.js";
+import { SistemaEmociones } from "./SistemaEmociones.js";
 import { SistemaTurnos } from "./SistemaTurnos.js";
 import { Utilidades } from "./Utilidades.js";
 
@@ -49,6 +50,7 @@ export class MyRoom extends Room implements IMyRoom {
     public sistemaTurnos!: SistemaTurnos;
     public sistemaCartas!: SistemaCartas;
     public sistemaTiempo!: SistemaTiempo;
+    public sistemaEmociones!: SistemaEmociones;
     public gestorPersonajes!: GestorPersonajes;
     public gestorMusica!: GestorMusica;
 
@@ -71,6 +73,7 @@ export class MyRoom extends Room implements IMyRoom {
         this.sistemaInteracciones = new SistemaInteracciones(this);
         this.sistemaTurnos = new SistemaTurnos(this);
         this.sistemaTiempo = new SistemaTiempo(this);
+        this.sistemaEmociones = new SistemaEmociones(this);
 
         this.registrarMensajes();
     }
@@ -349,6 +352,7 @@ export class MyRoom extends Room implements IMyRoom {
         for (const j of jugadoresIniciales) {
             this.motorEventos.dispararPersonaje(j, "onAsignar", j, false);
         }
+        this.sistemaEmociones.sincronizarTodos();
 
         const totalActivos = this.state.jugadores.size;
         if (totalActivos >= 6) {
@@ -597,6 +601,7 @@ export class MyRoom extends Room implements IMyRoom {
         }
 
         this.sistemaCartas.alDescartarCartaPropia(jugador, cartaDescartada, motivo);
+        this.sistemaEmociones.recalcularJugador(jugador);
         this.agregarAlDescarte(cartaDescartada);
     }
 
@@ -709,6 +714,7 @@ export class MyRoom extends Room implements IMyRoom {
         Utilidades.destruirTodosLosEquipamientos(this, victima);
         Utilidades.eliminarTodosLosEfectos(victima);
         victima.embrujos.clear();
+        this.sistemaEmociones.alMorirJugador(victima);
 
         const idVictima = Utilidades.obtenerSessionIdDeJugador(this, victima);
 
@@ -725,6 +731,7 @@ export class MyRoom extends Room implements IMyRoom {
             }
         }
         victima.beneficiarseDeSuMuerte = false;
+        this.sistemaEmociones.sincronizarTodos();
 
         // 8. Evaluación de victoria ANTES de avanzar colas/turnos
         const vivosPorRol = { Sheriff: 0, Forajido: 0, Renegado: 0, Alguacil: 0 };
@@ -815,6 +822,7 @@ export class MyRoom extends Room implements IMyRoom {
 
         if (comando === "vida" && miJugador) {
             miJugador.vidas = parseInt(parametro, 10) || 1;
+            this.sistemaEmociones.registrarCambioVidaManual(miJugador);
             return;
         }
 
@@ -826,6 +834,7 @@ export class MyRoom extends Room implements IMyRoom {
                 miJugador.nombreMostrar = nuevaClase.nombreMostrar ?? nuevaClase.nombre;
                 miJugador.habilidad = nuevaClase.habilidad;
                 this.motorEventos.dispararPersonaje(miJugador, "onAsignar", miJugador, false);
+                this.sistemaEmociones.sincronizarTodos();
                 client.send("alerta_personal", `Cambiaste a: ${nuevaClase.nombre}`);
             }
             return;

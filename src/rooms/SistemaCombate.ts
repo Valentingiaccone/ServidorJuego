@@ -232,6 +232,7 @@ export class SistemaCombate {
         ctx.cantidad = Math.max(0, ctx.cantidad);
 
         // --- FASE 3: APLICACIÓN A ESCUDOS Y SALUD ---
+        const vidasAntes = victima.vidas;
         let danoRestante = ctx.cantidad;
 
         if (!ctx.ignoraEscudo && victima.turnosEscudos) {
@@ -275,6 +276,12 @@ export class SistemaCombate {
         const idVictima = Utilidades.obtenerSessionIdDeJugador(this.sala, victima);
         if (idVictima) {
             this.sala.animacionJugador(idVictima, "recibirDano");
+        }
+
+        if (ctx.danoCuerpo > 0 && victima.vidas < vidasAntes) {
+            this.sala.sistemaEmociones.registrarPerdidaVida(victima);
+        } else {
+            this.sala.sistemaEmociones.recalcularJugador(victima);
         }
 
         this.sala.evaluarMuerte(victima, ctx.atacante, ctx.ignoraEscudo, ctx.causa);

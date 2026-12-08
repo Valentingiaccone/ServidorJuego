@@ -3141,8 +3141,8 @@ export class Dynamike implements IPersonaje {
     }
 }
 
-export class BrockElCartero implements IPersonaje {
-    nombre = "Brock el cartero";
+export class BrockCartero implements IPersonaje {
+    nombre = "Brock cartero";
     habilidad = "Brock el cartero soy:\nBoton 1 o Boton 2 (1 uso compartido por turno):\nBoton 1: conjura un CorreoExplosivo.\nBoton 2: conjura un Correo.\nSi rechazan el correo, nadie se entera de que habia dentro.";
     vidasBase = 4;
     sfxDefault = "sfxBrock";
@@ -3507,14 +3507,14 @@ export class Bolt implements IPersonaje {
 export class Wiwawowi implements IPersonaje {
     nombre = "Wiwawowi";
     vidasBase = 4;
-    habilidad = "El pepe vs ete sech:\nAl inicio de la partida: invoca un NPC Martian en sentido antihorario.\nAl final del turno: si jugaste la misma cantidad de cartas que tu Martian, ambos mejoran un equipamiento, se curan 1 y roban 2 cartas.";
+    habilidad = "El pepe vs ete sech:\nAl inicio de la partida: invoca un NPC Marciano en sentido antihorario.\nAl final del turno: si jugaste la misma cantidad de cartas que tu Marciano, ambos mejoran un equipamiento, se curan 1 y roban 2 cartas.";
     sfxDefault = "sfxFarmerBob";
     sfxMuerte: [string, boolean] = ["sfxFarmerBobMuerte", false];
 
     onAsignar(sala: IMyRoom, jugador: Jugador, esImitacion: boolean): void {
         jugador.number.set("bobJugadas", 0);
         if (!esImitacion) {
-            const martian = Utilidades.invocarNpcEnMesa(sala, jugador, "Martian", 2, 2, "antihorario");
+            const martian = Utilidades.invocarNpcEnMesa(sala, jugador, "Marciano", 2, 2, "antihorario");
             if (martian) {
                 const idMartian = Utilidades.obtenerSessionIdDeJugador(sala, martian);
                 jugador.string.set("bobMartianId", idMartian);
@@ -3564,14 +3564,14 @@ export class Wiwawowi implements IPersonaje {
         recompensar(martian);
 
         sala.agregarRegistro(
-            `👨‍🌾👽 ¡${Utilidades.obtenerNombreVisual(jugador)} y Martian sincronizaron (${jugadasBob} cartas)! Ambos mejoran un equipamiento, se curan 1 y roban 2 cartas.`
+            `👨‍🌾👽 ¡${Utilidades.obtenerNombreVisual(jugador)} y Marciano sincronizaron (${jugadasBob} cartas)! Ambos mejoran un equipamiento, se curan 1 y roban 2 cartas.`
         );
         sala.reproducirSfx("sfxFarmerBob");
     }
 }
 
-export class AvePhoenix implements IPersonaje {
-    nombre = "Ave Phoenix";
+export class AveFenix implements IPersonaje {
+    nombre = "Ave Fenix";
     vidasBase = 4;
     habilidad = "Renacimiento:\nTiene 3 vidas.\nAl morir: se transforma en un huevo y se cura al máximo.\nAl inicio de su turno en modo huevo: renace, se cura al máximo y pierde 1 vida máxima.\nPenalizacion 1.";
     sfxDefault = "sfxAvePhoenix";
@@ -3595,7 +3595,7 @@ export class AvePhoenix implements IPersonaje {
 
         ctx.victima.boolean.set("avePhoenixHuevo", true);
         ctx.victima.vidas = ctx.victima.vidasMaximas;
-        ctx.victima.spriteAvatarOpcional = "Ave Phoenix huevo";
+        ctx.victima.spriteAvatarOpcional = "Ave Fenix huevo";
 
         sala.agregarRegistro(
             `🥚🔥 ¡${Utilidades.obtenerNombreVisual(ctx.victima)} se transformó en un huevo ardiente con ${ctx.victima.vidas} de vida!`
@@ -3650,6 +3650,165 @@ export class Subaru implements IPersonaje {
     }
 }
 
+export class AthenaCykes implements IPersonaje {
+    nombre = "Athena Cykes";
+    vidasBase = 4;
+    habilidad =
+        "Mejor personaje:\n" +
+        "Activa emociones (feliz, triste, enojado, asustado) y depresión.\n" +
+        "Pasivas: athenaFeliz, athenaTriste, athenaAsustada.\n" +
+        "Boton Widget (2 usos, 1 por turno): afecta a los demás (widgetFeliz, widgetTriste, widgetEnojado, widgetAsustado).";
+    sfxDefault = "sfxAthena";
+    sfxMuerte: [string, boolean] = ["sfxAthenaMuerte", false];
+
+    onAsignar(sala: IMyRoom, jugador: Jugador): void {
+        jugador.number.set("athenaWidgetUsos", 2);
+        jugador.boolean.set("athenaWidgetUsadoEsteTurno", false);
+        jugador.depresion = 0;
+
+        const yaTieneBoton = jugador.habilidadesActivas.some((h) => h.id === "athena_widget");
+        if (!yaTieneBoton) {
+            const boton = new HabilidadActiva();
+            boton.id = "athena_widget";
+            boton.textoBoton = "Widget";
+            boton.tooltip = "Afecta a todos los demás jugadores vivos según su emoción (2 usos por partida, 1 por turno).";
+            boton.spriteBoton = "botonWidget";
+            jugador.habilidadesActivas.push(boton);
+        }
+
+        sala.sistemaEmociones.sincronizarTodos();
+    }
+
+    onRemover(_sala: IMyRoom, jugador: Jugador): void {
+        Utilidades.removerBotonActivo(jugador, "athena_widget");
+        jugador.number.delete("athenaWidgetUsos");
+        jugador.boolean.delete("athenaWidgetUsadoEsteTurno");
+    }
+
+    onIniciarTurno(sala: IMyRoom, jugador: Jugador): void {
+        jugador.boolean.set("athenaWidgetUsadoEsteTurno", false);
+
+        if (sala.state.emocionesActivas && jugador.estaVivo && jugador.emocion === "feliz") {
+            sala.agregarRegistro(
+                `💛 ${Utilidades.obtenerNombreVisual(jugador)} está feliz y roba 1 carta extra al iniciar su turno.`
+            );
+        }
+    }
+
+    modificarRepartirCarta(sala: IMyRoom, jugador: Jugador, causa: string): number {
+        if (causa !== "turno") return 0;
+        if (!sala.state.emocionesActivas || !jugador.estaVivo) return 0;
+        return jugador.emocion === "feliz" ? 1 : 0;
+    }
+
+    onPasarTurno(sala: IMyRoom, jugador: Jugador): void {
+        jugador.boolean.set("athenaWidgetUsadoEsteTurno", false);
+
+        if (
+            sala.state.emocionesActivas &&
+            jugador.estaVivo &&
+            jugador.emocion === "asustado" &&
+            jugador.mano.length === 0
+        ) {
+            Utilidades.agregarEscudos(sala, jugador, 1, 1, "pasiva");
+            sala.agregarRegistro(
+                `😨 ${Utilidades.obtenerNombreVisual(jugador)} pasó su turno sin cartas estando asustada y ganó 1 escudo.`
+            );
+        }
+    }
+
+    ejecutarHabilidadActiva(
+        sala: IMyRoom,
+        jugador: Jugador,
+        client: ClienteJuego,
+        idHabilidad: string
+    ): void {
+        if (idHabilidad !== "athena_widget" || !jugador.estaVivo) return;
+
+        const idAthena = Utilidades.obtenerSessionIdDeJugador(sala, jugador);
+        if (!idAthena || sala.state.turnoActual !== idAthena) return;
+
+        if (!sala.state.emocionesActivas) {
+            client.send("alerta_personal", "Las emociones no están activas en este momento.");
+            return;
+        }
+
+        const usosRestantes = jugador.number.get("athenaWidgetUsos") ?? 0;
+        if (usosRestantes <= 0) {
+            client.send("alerta_personal", "Ya no te quedan usos de Widget en esta partida.");
+            return;
+        }
+
+        if (jugador.boolean.get("athenaWidgetUsadoEsteTurno")) {
+            client.send("alerta_personal", "Solo podés usar Widget una vez por turno.");
+            return;
+        }
+
+        const nuevosUsos = usosRestantes - 1;
+        jugador.number.set("athenaWidgetUsos", nuevosUsos);
+        jugador.boolean.set("athenaWidgetUsadoEsteTurno", true);
+
+        if (nuevosUsos <= 0) {
+            Utilidades.removerBotonActivo(jugador, "athena_widget");
+        }
+
+        sala.agregarRegistro(
+            `🎧 ¡${Utilidades.obtenerNombreVisual(jugador)} activó Widget! (${nuevosUsos}/2 usos restantes)`
+        );
+        sala.reproducirSfx("sfxAthenaWidget");
+
+        const objetivos: Array<{ id: string; jugador: Jugador }> = [];
+        sala.getJugadores().forEach((j: Jugador, id: string) => {
+            if (j.estaVivo && j !== jugador) {
+                objetivos.push({ id, jugador: j });
+            }
+        });
+
+        for (const entrada of objetivos) {
+            if (
+                sala.state.estadoJuego !== "Jugando" ||
+                !sala.state.emocionesActivas ||
+                !jugador.estaVivo ||
+                sala.state.jugadores.get(idAthena) !== jugador
+            ) {
+                break;
+            }
+
+            const objetivo = entrada.jugador;
+            if (!objetivo.estaVivo || sala.state.jugadores.get(entrada.id) !== objetivo) {
+                continue;
+            }
+
+            const emocionActual = objetivo.emocion;
+
+            if (emocionActual === "feliz") {
+                Utilidades.agregarEscudos(sala, objetivo, 1, 1, "WIDGET");
+                sala.agregarRegistro(
+                    `💛 Widget (feliz): ${Utilidades.obtenerNombreVisual(objetivo)} ganó 1 escudo.`
+                );
+            } else if (emocionActual === "triste") {
+                sala.sistemaEmociones.sumarDepresion(objetivo, 1, "WIDGET");
+            } else if (emocionActual === "enojado") {
+                sala.sistemaEmociones.forzarTristePorWidget(objetivo);
+                sala.agregarRegistro(
+                    `💙 Widget (enojado): ${Utilidades.obtenerNombreVisual(objetivo)} ahora está triste.`
+                );
+            } else if (emocionActual === "asustado") {
+                const descartado = Utilidades.descartarEquipamientoAleatorio(sala, objetivo);
+                if (descartado) {
+                    sala.agregarRegistro(
+                        `💜 Widget (asustado): ${Utilidades.obtenerNombreVisual(objetivo)} descartó ${descartado.nombre}.`
+                    );
+                } else {
+                    sala.agregarRegistro(
+                        `💜 Widget (asustado): ${Utilidades.obtenerNombreVisual(objetivo)} no tenía equipamiento para descartar.`
+                    );
+                }
+            }
+        }
+    }
+}
+
 // =============================================================================
 // NPCS INVOCABLES
 // =============================================================================
@@ -3675,8 +3834,8 @@ export class Enredadera implements IPersonaje {
     }
 }
 
-export class Martian implements IPersonaje {
-    nombre = "Martian";
+export class Marciano implements IPersonaje {
+    nombre = "Marciano";
     vidasBase = 2;
     habilidad = "NPC:\nTiene 2 vidas y puede curarse. Empieza con 1 escudo y al final de su turno gana 1 escudo.";
     esNpcInvocable = true;
@@ -3819,12 +3978,12 @@ export class GestorPersonajes {
             new Phoenix(), new Clint(), new Kertley(), new Susato(), new Colt(),
             new Cosmo(), new Amber(), new FlorAmarilla(), new Volpina(), new Tracer(),
             new RoaringKnight(), new ShellyDeKiller(), new Sirius(), new MRasmodius(),
-            new Echo(), new Dynamike(), new BrockElCartero(), new Otis(), new Sombra(), new Rico(), 
-            new Sprout(), new Willow(), new Bolt(), new Wiwawowi(), new AvePhoenix(), 
-            new Subaru(),
+            new Echo(), new Dynamike(), new BrockCartero(), new Otis(), new Sombra(), new Rico(), 
+            new Sprout(), new Willow(), new Bolt(), new Wiwawowi(), new AveFenix(), 
+            new Subaru(), new AthenaCykes(),
             // NPCs invocables
             new Lawrie(), new Bruce(), new Bubble_npc(), new Leon_oculto(), new Enredadera(),
-            new Martian()
+            new Marciano()
         ];
 
         for (const p of lista) {

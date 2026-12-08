@@ -242,6 +242,7 @@ export class Utilidades {
         const vidasCuradas = jugador.vidas - vidasAntes;
         if (vidasCuradas > 0) {
             this.agregarEstadistica(jugador, vidasCuradas, "💚curacion");
+            sala.sistemaEmociones.registrarCuracion(jugador);
         }
 
         const idJugador = this.obtenerSessionIdDeJugador(sala, jugador);
@@ -569,6 +570,7 @@ export class Utilidades {
         if (datosClase?.onAsignar) {
             datosClase.onAsignar(sala, npc, false);
         }
+        sala.sistemaEmociones.recalcularJugador(npc);
 
         sala.agregarRegistro(
             `🤖 ¡${this.obtenerNombreVisual(invocador)} invocó a ${this.obtenerNombreVisual(npc)} en la mesa!`

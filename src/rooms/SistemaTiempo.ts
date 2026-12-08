@@ -70,6 +70,11 @@ interface SnapshotJugador {
     beneficiarseDeSuMuerte: boolean;
     transformarCuraEnEscudo: boolean;
     geometryDashModo: string;
+    emocion: string;
+    depresion: number;
+    emocionPerdioVida: boolean;
+    emocionRecibioCuracion: boolean;
+    emocionForzadoTriste: boolean;
     number: Array<[string, number]>;
     boolean: Array<[string, boolean]>;
     string: Array<[string, string]>;
@@ -92,6 +97,7 @@ interface SnapshotSala {
     mazo: SnapshotCarta[];
     descarte: SnapshotCarta[];
     jugadores: SnapshotJugador[];
+    emocionesActivas: boolean;
     faseInicioTurno?: FasePendienteSnapshot;
 }
 
@@ -149,6 +155,7 @@ export class SistemaTiempo {
             mazo: Array.from(this.sala.state.mazo).map((c) => this.serializarCarta(c)),
             descarte: Array.from(this.sala.state.descarte).map((c) => this.serializarCarta(c)),
             jugadores,
+            emocionesActivas: this.sala.state.emocionesActivas,
             faseInicioTurno
         };
     }
@@ -260,6 +267,8 @@ export class SistemaTiempo {
         for (const sc of snap.descarte) this.sala.state.descarte.push(this.deserializarCarta(sc));
 
         this.sala.state.turnoActual = snap.turnoActual;
+        this.sala.state.emocionesActivas = snap.emocionesActivas;
+        this.sala.sistemaEmociones.sincronizarTodos();
     }
 
     private serializarCarta(c: Carta): SnapshotCarta {
@@ -347,6 +356,11 @@ export class SistemaTiempo {
             beneficiarseDeSuMuerte: j.beneficiarseDeSuMuerte,
             transformarCuraEnEscudo: j.transformarCuraEnEscudo,
             geometryDashModo: j.geometryDashModo,
+            emocion: j.emocion,
+            depresion: j.depresion,
+            emocionPerdioVida: j.emocionPerdioVida,
+            emocionRecibioCuracion: j.emocionRecibioCuracion,
+            emocionForzadoTriste: j.emocionForzadoTriste,
             number: Array.from(j.number.entries()),
             boolean: Array.from(j.boolean.entries()),
             string: Array.from(j.string.entries()),
@@ -409,6 +423,11 @@ export class SistemaTiempo {
         j.beneficiarseDeSuMuerte = sj.beneficiarseDeSuMuerte;
         j.transformarCuraEnEscudo = sj.transformarCuraEnEscudo;
         j.geometryDashModo = sj.geometryDashModo;
+        j.emocion = sj.emocion;
+        j.depresion = sj.depresion;
+        j.emocionPerdioVida = sj.emocionPerdioVida;
+        j.emocionRecibioCuracion = sj.emocionRecibioCuracion;
+        j.emocionForzadoTriste = sj.emocionForzadoTriste;
 
         for (const [k, v] of sj.number) j.number.set(k, v);
         for (const [k, v] of sj.boolean) j.boolean.set(k, v);

@@ -8,6 +8,7 @@ import type { SistemaInteracciones } from "./SistemaInteracciones.js";
 import type { SistemaTurnos } from "./SistemaTurnos.js";
 import type { SistemaCartas } from "./SistemaCartas.js";
 import type { SistemaTiempo } from "./SistemaTiempo.js";
+import type { SistemaEmociones } from "./SistemaEmociones.js";
 import type { GestorMusica } from "./GestorMusica.js";
 
 export type TipoInmunidad = "cocoroch" | "panico" | "prision" | "embrujo_malo";
@@ -95,6 +96,7 @@ export interface IMyRoom {
     sistemaTurnos: SistemaTurnos;
     sistemaCartas: SistemaCartas;
     sistemaTiempo: SistemaTiempo;
+    sistemaEmociones: SistemaEmociones;
     gestorPersonajes: GestorPersonajes;
     gestorMusica: GestorMusica;
 

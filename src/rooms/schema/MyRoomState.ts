@@ -84,6 +84,9 @@ export class Jugador extends Schema {
 
     sfxMuerte: [string, boolean, number?] = ["muerteAmongus", false];
     turnosEscudos: number[] = [];
+    emocionPerdioVida: boolean = false;
+    emocionRecibioCuracion: boolean = false;
+    emocionForzadoTriste: boolean = false;
 
     @type([Carta]) mano = new ArraySchema<Carta>();
     @type({ map: Carta }) equipamiento = new MapSchema<Carta>();
@@ -102,6 +105,8 @@ export class Jugador extends Schema {
     @type("boolean") beneficiarseDeSuMuerte: boolean = true;
     @type("boolean") transformarCuraEnEscudo: boolean = false;
     @type("string") geometryDashModo: string = "";
+    @type("string") emocion: string = "";
+    @type("number") depresion: number = 0;
 
     @type({ map: "number" }) number = new MapSchema<number>();
     @type({ map: "boolean" }) boolean = new MapSchema<boolean>();
@@ -140,4 +145,5 @@ export class MyRoomState extends Schema {
     @type(InteraccionRequest) interaccionActiva = new InteraccionRequest();
     @type(SeleccionCartasRequest) seleccionCartasActiva = new SeleccionCartasRequest();
     @type("string") spriteFlecha: string = "";
+    @type("boolean") emocionesActivas: boolean = false;
 }
