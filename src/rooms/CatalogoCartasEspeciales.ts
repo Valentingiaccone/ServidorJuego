@@ -831,7 +831,7 @@ export class CatalogoCartasEspeciales {
         return crearCartaBase(
             "festival_del_huevo",
             "Festival del Huevo",
-            "Todos roban una carta, los jugadores con mas cartas reciben un huevo aleatorio (daño, cura o robo).",
+            "Conjurás 1 copia de cada huevo. Los demás jugadores reciben 1 huevo aleatorio.",
             "instantanea",
             "festivalDelHuevo"
         );
@@ -849,13 +849,19 @@ export class CatalogoCartasEspeciales {
         return crearCartaBase("huevo_sorpresa", "Huevo sorpresa", "Roba 1 carta.", "instantanea", "robar_1");
     }
 
+    private static readonly FABRICAS_HUEVOS_FESTIVAL: ReadonlyArray<() => Carta> = [
+        () => CatalogoCartasEspeciales.crearHuevoBang(),
+        () => CatalogoCartasEspeciales.crearHuevoSano(),
+        () => CatalogoCartasEspeciales.crearHuevoSorpresa()
+    ];
+
+    public static crearTodosLosHuevos(): Carta[] {
+        return this.FABRICAS_HUEVOS_FESTIVAL.map((crear) => crear());
+    }
+
     public static crearCartaHuevoAleatorio(): Carta {
-        const opciones: Array<() => Carta> = [
-            () => this.crearHuevoBang(),
-            () => this.crearHuevoSano(),
-            () => this.crearHuevoSorpresa()
-        ];
-        return opciones[Math.floor(Math.random() * opciones.length)]();
+        const idx = Math.floor(Math.random() * this.FABRICAS_HUEVOS_FESTIVAL.length);
+        return this.FABRICAS_HUEVOS_FESTIVAL[idx]();
     }
 
     public static crearTormenta(): Carta {

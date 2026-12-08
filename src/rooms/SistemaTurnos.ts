@@ -51,12 +51,7 @@ export class SistemaTurnos {
             return;
         }
 
-        const modificacion = this.sala.motorEventos.sumar(
-            jugadorActual,
-            "modificarCartasEnManoAlPasarTurno",
-            jugadorActual
-        );
-        const limiteMano = Math.max(0, jugadorActual.vidas + modificacion);
+        const limiteMano = Utilidades.obtenerLimiteMano(this.sala, jugadorActual);
 
         if (jugadorActual.mano.length > limiteMano) {
             const excedente = jugadorActual.mano.length - limiteMano;

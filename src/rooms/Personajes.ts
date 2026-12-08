@@ -82,17 +82,37 @@ interface SnapshotTracer {
 
 export class ColeCasiddy implements IPersonaje {
     nombre = "Cole Casiddy";
-    habilidad = "Recarga en la recámara:\nAl perder vida: roba 2 cartas.";
+    habilidad = "Recarga en la recámara:\nAl perder vida: roba 2 cartas (2 cargas). Sin cargas, al perder vida: roba 1 carta.";
     vidasBase = 4;
     sfxMuerte: [string, boolean] = ["muerteCasiddy", false];
     sfxDefault = "sfxCasiddy";
 
+    onAsignar(_sala: IMyRoom, jugador: Jugador): void {
+        jugador.number.set("coleCargas", 2);
+    }
+
+    onRemover(_sala: IMyRoom, jugador: Jugador): void {
+        jugador.number.delete("coleCargas");
+    }
+
     onRecibirDano(sala: IMyRoom, ctx: ContextoDano): void {
-        if (ctx.victima.estaVivo && ctx.danoCuerpo > 0) {
+        if (!ctx.victima.estaVivo || ctx.danoCuerpo <= 0) return;
+
+        const cargas = ctx.victima.number.get("coleCargas") ?? 0;
+        if (cargas > 0) {
+            const restantes = Math.max(0, Math.min(2, cargas - 1));
+            ctx.victima.number.set("coleCargas", restantes);
             sala.repartirCartas(ctx.victima, 2, "pasiva");
-            sala.agregarRegistro(`🤠 ${Utilidades.obtenerNombreVisual(ctx.victima)} robó 2 cartas por su pasiva.`);
-            sala.reproducirSfx("habilidadColeCasiddy");
+            sala.agregarRegistro(
+                `🤠 ${Utilidades.obtenerNombreVisual(ctx.victima)} robó 2 cartas por su pasiva (${restantes}/2).`
+            );
+        } else {
+            sala.repartirCartas(ctx.victima, 1, "pasiva");
+            sala.agregarRegistro(
+                `🤠 ${Utilidades.obtenerNombreVisual(ctx.victima)} robó 1 carta por su pasiva.`
+            );
         }
+        sala.reproducirSfx("habilidadColeCasiddy");
     }
 }
 
@@ -746,7 +766,7 @@ export class Robin implements IPersonaje {
 
 export class Luciergana implements IPersonaje {
     nombre = "Luciergana";
-    habilidad = "Reflejo:\nAl perder vida: empieza a brillar.\nAl final del turno: se apaga.\nTiene 1 vida menos.";
+    habilidad = "Reflejo:\nAl perder vida: empieza a brillar.\nAl final del turno: se apaga.\nTiene 1 vida menos.\nAlmacenamiento 1.";
     vidasBase = 4;
     sfxMuerte: [string, boolean] = ["muerteLuciernaga", true];
     sfxDefault = "sfxLuciernaga";
@@ -789,6 +809,10 @@ export class Luciergana implements IPersonaje {
             jugador.boolean.set("lucierganaPrendida", false);
             jugador.spriteAvatarOpcional = "";
         }
+    }
+
+    modificarCartasEnManoAlPasarTurno(): number {
+        return 1;
     }
 }
 
@@ -935,10 +959,6 @@ export class Cubo implements IPersonaje {
 
         if (nuevoModo === "Ufo") {
             jugador.spriteAvatarOpcional = (jugador.number.get("cuboUsosUfo") ?? 0) < 1 ? "Ufo" : "Ufo roto";
-        } else if (nuevoModo === "Swing copter") {
-            jugador.spriteAvatarOpcional = jugador.boolean.get("swingCopterPuedeProteger")
-                ? "Swing copter escudo"
-                : "Swing copter";
         } else {
             jugador.spriteAvatarOpcional = nuevoModo;
         }
@@ -948,14 +968,12 @@ export class Cubo implements IPersonaje {
 
     onAsignar(_sala: IMyRoom, jugador: Jugador): void {
         jugador.geometryDashModo = "Cubo";
-        jugador.boolean.set("swingCopterPuedeProteger", true);
         jugador.number.set("cuboUsosBall", 0);
         jugador.number.set("cuboUsosUfo", 0);
     }
 
     onRemover(_sala: IMyRoom, jugador: Jugador): void {
         jugador.geometryDashModo = "";
-        jugador.boolean.delete("swingCopterPuedeProteger");
     }
 
     onJugarCarta(sala: IMyRoom, jugador: Jugador, cartaJugada: Carta): void {
@@ -982,11 +1000,6 @@ export class Cubo implements IPersonaje {
             v.vidas = Math.min(v.vidasMaximas, v.vidas + ctx.danoCuerpo);
             v.spriteAvatarOpcional = "Ufo roto";
             sala.agregarRegistro(`⏹️ El Ufo salva de la muerte a ${Utilidades.obtenerNombreVisual(v)} (1/1).`);
-        } else if (v.geometryDashModo === "Swing copter" && v.boolean.get("swingCopterPuedeProteger") && v.mano.length >= 4) {
-            v.boolean.set("swingCopterPuedeProteger", false);
-            v.vidas = Math.min(v.vidasMaximas, v.vidas + ctx.danoCuerpo);
-            v.spriteAvatarOpcional = "Swing copter";
-            sala.agregarRegistro(`⏹️ El Swing copter protege a ${Utilidades.obtenerNombreVisual(v)} del golpe.`);
         } else if (v.estaVivo && v.geometryDashModo === "Robot" && v.mano.length <= 3) {
             sala.repartirCartas(v, 1, "pasiva");
             sala.agregarRegistro(`⏹️ ${Utilidades.obtenerNombreVisual(v)} roba una carta por su modo Robot.`);
@@ -1033,11 +1046,17 @@ export class Cubo implements IPersonaje {
         }
     }
 
-    onPasarTurno(_sala: IMyRoom, jugador: Jugador): void {
+    onPasarTurno(sala: IMyRoom, jugador: Jugador): void {
         jugador.number.set("cuboUsosBall", 0);
-        jugador.boolean.set("swingCopterPuedeProteger", true);
-        if (jugador.geometryDashModo === "Swing copter") {
-            jugador.spriteAvatarOpcional = "Swing copter escudo";
+
+        if (jugador.estaVivo && jugador.geometryDashModo === "Swing copter") {
+            const limiteMano = Utilidades.obtenerLimiteMano(sala, jugador);
+            if (jugador.mano.length >= limiteMano) {
+                Utilidades.agregarEscudos(sala, jugador, 1, 1, "pasiva");
+                sala.agregarRegistro(
+                    `⏹️ ¡${Utilidades.obtenerNombreVisual(jugador)} pasó su turno con la mano llena en modo Swing copter y ganó 1 escudo!`
+                );
+            }
         }
     }
 }
@@ -1693,7 +1712,7 @@ export class Microbios implements IPersonaje {
 
 export class PerroNinja implements IPersonaje {
     nombre = "Perro Ninja";
-    habilidad = "Corte preciso:\nAl perder vida: descarta tu Bang! de la izquierda tantas veces pueda para evitar el daño.";
+    habilidad = "Corte preciso:\nAl perder vida: descarta tu Bang! de la izquierda para evitar todo el daño de ese impacto.";
     vidasBase = 4;
     sfxMuerte: [string, boolean] = ["muertePerroNinja", false];
     sfxDefault = "sfxPerroNinja";
@@ -1701,16 +1720,18 @@ export class PerroNinja implements IPersonaje {
     onRecibirDano(sala: IMyRoom, ctx: ContextoDano): void {
         if (!ctx.victima.estaVivo || ctx.danoCuerpo <= 0) return;
 
-        for (let i = 0; i < ctx.danoCuerpo; i++) {
-            const idxBang = ctx.victima.mano.findIndex((c: Carta) => c.nombre === "BANG!");
-            if (idxBang === -1) break;
+        const idxBang = ctx.victima.mano.findIndex((c: Carta) => c.nombre === "BANG!");
+        if (idxBang === -1) return;
 
-            const descartada = ctx.victima.mano.splice(idxBang, 1)[0];
-            if (descartada) sala.descartarCarta(descartada, ctx.victima, "PASIVA");
-            ctx.victima.vidas++;
-            sala.agregarRegistro(`🥷🐾 ¡${Utilidades.obtenerNombreVisual(ctx.victima)} descartó un BANG! para defenderse 1 de daño!`);
-            sala.reproducirSfx("perroNinjaDescarteBang");
-        }
+        const descartada = ctx.victima.mano.splice(idxBang, 1)[0];
+        const danoBloqueado = ctx.danoCuerpo;
+        ctx.victima.vidas = Math.min(ctx.victima.vidasMaximas, ctx.victima.vidas + danoBloqueado);
+        if (descartada) sala.descartarCarta(descartada, ctx.victima, "PASIVA");
+
+        sala.agregarRegistro(
+            `🥷🐾 ¡${Utilidades.obtenerNombreVisual(ctx.victima)} descartó un BANG! para evitar todo el daño (${danoBloqueado})!`
+        );
+        sala.reproducirSfx("perroNinjaDescarteBang");
     }
 }
 

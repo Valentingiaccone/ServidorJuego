@@ -633,6 +633,15 @@ export class Utilidades {
         jugador.estadistica.set(estadistica, actual + cantidad);
     }
 
+    public static obtenerLimiteMano(sala: IMyRoom, jugador: Jugador): number {
+        const modificacion = sala.motorEventos.sumar(
+            jugador,
+            "modificarCartasEnManoAlPasarTurno",
+            jugador
+        );
+        return Math.max(0, jugador.vidas + modificacion);
+    }
+
     public static bajarVidaMaxima(jugador: Jugador, cantidad: number): number {
         jugador.vidasMaximas = Math.max(1, jugador.vidasMaximas - cantidad);
         if (jugador.vidas > jugador.vidasMaximas) {

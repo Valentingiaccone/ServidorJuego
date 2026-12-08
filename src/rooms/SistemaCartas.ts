@@ -1831,34 +1831,25 @@ export class SistemaCartas {
             nombre: "Festival del Huevo",
             reglaObjetivo: REGLA_NINGUNO,
             onJugar: (ctx) => {
-                ctx.sala.agregarRegistro(`🥚 ¡${Utilidades.obtenerNombreVisual(ctx.jugador)} inició el Festival del Huevo! Todos roban 1 carta.`);
+                if (ctx.jugador.estaVivo) {
+                    const todosLosHuevos = CatalogoCartasEspeciales.crearTodosLosHuevos();
+                    for (const huevo of todosLosHuevos) {
+                        huevo.esConjurada = true;
+                        ctx.jugador.mano.push(huevo);
+                    }
+                }
+
                 ctx.sala.state.jugadores.forEach((j: Jugador) => {
-                    if (j.estaVivo) ctx.sala.repartirCartas(j, 1, "FESTIVAL");
-                });
-
-                const contarVirtual = (j: Jugador, id: string): number => {
-                    const extra = Number(ctx.sala.obtenerEstadoPrivado(id)["susatoFaltanElegir"] ?? 0);
-                    return j.mano.length + extra;
-                };
-
-                let maxCartas = -1;
-                ctx.sala.state.jugadores.forEach((j: Jugador, id: string) => {
-                    if (j.estaVivo) maxCartas = Math.max(maxCartas, contarVirtual(j, id));
-                });
-
-                const ganadores: string[] = [];
-                ctx.sala.state.jugadores.forEach((j: Jugador, id: string) => {
-                    if (j.estaVivo && contarVirtual(j, id) === maxCartas) {
+                    if (j.estaVivo && j !== ctx.jugador) {
                         const huevo = CatalogoCartasEspeciales.crearCartaHuevoAleatorio();
                         huevo.esConjurada = true;
                         j.mano.push(huevo);
-                        ganadores.push(Utilidades.obtenerNombreVisual(j));
                     }
                 });
 
-                if (ganadores.length > 0) {
-                    ctx.sala.agregarRegistro(`🥚 ¡${ganadores.join(" y ")} tenían más cartas y ganaron un Huevo Misterioso!`);
-                }
+                ctx.sala.agregarRegistro(
+                    `🥚 ¡${Utilidades.obtenerNombreVisual(ctx.jugador)} inició el Festival del Huevo! Recibió 1 copia de cada huevo y los demás jugadores vivos recibieron 1 huevo aleatorio.`
+                );
             }
         });
 

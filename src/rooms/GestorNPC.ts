@@ -221,12 +221,7 @@ export class GestorNPC {
                 break;
             }
 
-            const modificacion = sala.motorEventos.sumar(
-                npc,
-                "modificarCartasEnManoAlPasarTurno",
-                npc
-            );
-            const limiteManoActual = Math.max(0, npc.vidas + modificacion);
+            const limiteManoActual = Utilidades.obtenerLimiteMano(sala, npc);
 
             if (npc.mano.length <= limiteManoActual) {
                 break;
