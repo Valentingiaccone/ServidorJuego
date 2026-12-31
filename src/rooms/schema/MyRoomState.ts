@@ -146,4 +146,6 @@ export class MyRoomState extends Schema {
     @type(SeleccionCartasRequest) seleccionCartasActiva = new SeleccionCartasRequest();
     @type("string") spriteFlecha: string = "";
     @type("boolean") emocionesActivas: boolean = false;
+    @type("number") varianteMusica: number = 1;
+    @type("string") pistaMusicaActual: string = "";
 }

@@ -276,6 +276,7 @@ export class MyRoom extends Room implements IMyRoom {
             this.state.ordenTurnos.push(id);
         }
 
+        this.gestorMusica.sortearEstiloParaPartida();
         this.gestorMusica.reproducirSeleccionPersonaje();
 
         const mazoRoles = this.mezclar(this.construirRoles(totalJugadores));
@@ -363,8 +364,8 @@ export class MyRoom extends Room implements IMyRoom {
             });
         }
 
-        this.gestorMusica.sortearEstiloParaPartida();
-        this.gestorMusica.actualizarAutomatica();
+        this.gestorMusica.asegurarVarianteSorteada();
+        this.gestorMusica.actualizarAutomatica(true);
 
         const sheriff = this.state.jugadores.get(this.state.turnoActual);
         if (sheriff) {
@@ -602,7 +603,10 @@ export class MyRoom extends Room implements IMyRoom {
 
         this.sistemaCartas.alDescartarCartaPropia(jugador, cartaDescartada, motivo);
         this.sistemaEmociones.recalcularJugador(jugador);
-        this.agregarAlDescarte(cartaDescartada);
+        const fueEquipada = Array.from(jugador.equipamiento.values()).includes(cartaDescartada);
+        if (!fueEquipada) {
+            this.agregarAlDescarte(cartaDescartada);
+        }
     }
 
     public agregarAlDescarte(carta: Carta): void {
@@ -666,6 +670,9 @@ export class MyRoom extends Room implements IMyRoom {
                 silencio: victima.sfxMuerte[1],
                 vol: victima.sfxMuerte[2] ?? 1.0
             });
+            if (victima.esNpc && victima.boolean.get("npcDeSirius")) {
+                this.reproducirSfx("sfxSiriusSombraMuerte");
+            }
         }
 
         if (victima.personaje === "Kazuma" && victima.rol !== "Sheriff" && !victima.estaMuertoFalso) {
@@ -795,7 +802,9 @@ export class MyRoom extends Room implements IMyRoom {
             this.sistemaInteracciones.cancelarSiPerteneceA(idVictima);
         }
 
-        this.gestorMusica.actualizarAutomatica();
+        if (!victima.esNpc) {
+            this.gestorMusica.actualizarAutomatica();
+        }
     }
 
     // =========================================================================

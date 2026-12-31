@@ -215,7 +215,7 @@ export class SistemaTiempo {
                 this.sala.reproducirSfx("sfxSubaruRevive");
             }
 
-            this.sala.gestorMusica.actualizarAutomatica();
+            this.sala.gestorMusica.actualizarAutomatica(true);
 
             // 4. Actualizamos el snapshot con la nueva preparación (por si vuelve a morir en el reintento)
             this.retrocediendo = false;

@@ -326,6 +326,7 @@ export class SistemaCartas {
                 nombre: "Manipulación BANG!",
                 danoBase: 0,
                 causa: "Manipulación BANG!",
+                sfx: "sfxManipulacionBang",
                 onImpacto: (sala, ctx) => {
                     if (!ctx.atacante || !ctx.victima.estaVivo) return;
                     const idAtacante = Utilidades.obtenerSessionIdDeJugador(sala, ctx.atacante);
@@ -342,7 +343,7 @@ export class SistemaCartas {
                     sala.agregarRegistro(
                         `🕷️ ¡${Utilidades.obtenerNombreVisual(ctx.atacante)} manipuló la mente de ${Utilidades.obtenerNombreVisual(ctx.victima)}!`
                     );
-                    sala.reproducirSfx("sfxWillowImpacto");
+                    sala.reproducirSfx("sfxManipulacionBangGolpe");
                 }
             })
         );
@@ -381,7 +382,14 @@ export class SistemaCartas {
         this.registrar(this.crearDefArma("Francotirador"));
         this.registrar(this.crearDefArma("Escopetas de Reaper"));
         this.registrar(this.crearDefArma("Escopetas de Reaper Pro"));
-        this.registrar(this.crearDefArma("Mortero"));
+        this.registrar(
+            this.crearDefArma("Mortero", {
+                onJugar: (ctx) => {
+                    ctx.sala.agregarRegistro(`🔫 ¡${Utilidades.obtenerNombreVisual(ctx.jugador)} se equipó ${ctx.carta.nombre}!`);
+                    ctx.sala.reproducirSfx("sfxMortero");
+                }
+            })
+        );
         this.registrar(this.crearDefArma("Repetidora"));
 
         const sinLimiteBang = { puedeDispararBang: () => true };
@@ -434,6 +442,20 @@ export class SistemaCartas {
     // -------------------------------------------------------------------------
 
     private registrarEquipamientos(): void {
+        const equiparMalditaAlDescartar = (
+            hueco: "mustang" | "mira",
+            descripcionEfecto: string,
+            emoji: string
+        ) => (sala: IMyRoom, jugador: Jugador, carta: Carta, motivo: string): void => {
+            if (!jugador.estaVivo) return;
+            // Si fue removida desde la mesa (Cocoroch a equipamiento o Tormenta), no debe re-equiparse
+            if (motivo === "cocoroch_equipamiento" || motivo === "TORMENTA") return;
+            Utilidades.equiparCarta(sala, jugador, carta, hueco);
+            sala.agregarRegistro(
+                `${emoji} ¡${Utilidades.obtenerNombreVisual(jugador)} descartó ${carta.nombre} y se le equipó! ${descripcionEfecto}`
+            );
+        };
+
         this.registrar({
             nombre: "Caballo",
             reglaObjetivo: REGLA_NINGUNO,
@@ -447,6 +469,20 @@ export class SistemaCartas {
             huecoEquipamiento: "mustang",
             onJugar: (ctx) => ctx.sala.agregarRegistro(`🐎 ${Utilidades.obtenerNombreVisual(ctx.jugador)} montó un Caballo Pro.`),
             modificarDistanciaDefensiva: () => 2
+        });
+        this.registrar({
+            nombre: "Caballo maldito",
+            reglaObjetivo: REGLA_NINGUNO,
+            huecoEquipamiento: "mustang",
+            modificarDistanciaDefensiva: () => -1,
+            onDescartarPropia: equiparMalditaAlDescartar("mustang", "Los demás lo ven a distancia -1.", "🐎💀")
+        });
+        this.registrar({
+            nombre: "Caballo maldito Pro",
+            reglaObjetivo: REGLA_NINGUNO,
+            huecoEquipamiento: "mustang",
+            modificarDistanciaDefensiva: () => -2,
+            onDescartarPropia: equiparMalditaAlDescartar("mustang", "Los demás lo ven a distancia -2.", "🐎💀")
         });
 
         this.registrar({
@@ -462,6 +498,20 @@ export class SistemaCartas {
             huecoEquipamiento: "mira",
             onJugar: (ctx) => ctx.sala.agregarRegistro(`🔭 ${Utilidades.obtenerNombreVisual(ctx.jugador)} equipó una Monoaldea Pro.`),
             modificarAlcanceAtacante: () => 2
+        });
+        this.registrar({
+            nombre: "Monoaldea maldita",
+            reglaObjetivo: REGLA_NINGUNO,
+            huecoEquipamiento: "mira",
+            modificarAlcanceAtacante: () => -1,
+            onDescartarPropia: equiparMalditaAlDescartar("mira", "Ahora tiene -1 de alcance.", "🛖💀")
+        });
+        this.registrar({
+            nombre: "Monoaldea maldita Pro",
+            reglaObjetivo: REGLA_NINGUNO,
+            huecoEquipamiento: "mira",
+            modificarAlcanceAtacante: () => -2,
+            onDescartarPropia: equiparMalditaAlDescartar("mira", "Ahora tiene -2 de alcance.", "🔭💀")
         });
 
         const sfxBarril = (ctx: ContextoJugada) => {
@@ -673,7 +723,7 @@ export class SistemaCartas {
         this.registrar(crearDefEspirituEnojado("Espiritu enojado Pro", 4));
         const onMiniDinamita = (ctx: ContextoJugada) => {
             ctx.sala.agregarRegistro(`🧨 ¡${Utilidades.obtenerNombreVisual(ctx.jugador)} encendió una ${ctx.carta.nombre}!`);
-            ctx.sala.reproducirSfx("dinamita");
+            ctx.sala.reproducirSfx("sfxMiniDinamita");
         };
         this.registrar({ nombre: "Mini dinamita", reglaObjetivo: REGLA_NINGUNO, huecoEquipamiento: "miniDinamita", onJugar: onMiniDinamita });
         this.registrar({ nombre: "Mini dinamita Pro", reglaObjetivo: REGLA_NINGUNO, huecoEquipamiento: "miniDinamita", onJugar: onMiniDinamita });
@@ -1162,6 +1212,7 @@ export class SistemaCartas {
                                 ctx.sala.agregarRegistro(
                                     `🩸 ¡${Utilidades.obtenerNombreVisual(victima)} recibió de lleno la Patada Killo! (2 de daño)`
                                 );
+                                ctx.sala.reproducirSfx("sfxPatadaKilloGolpe");
                                 ctx.sala.sistemaCombate.procesarDano(victima, ctx.jugador, 2, "PATADA", {
                                     cartaOrigen: ctx.carta
                                 });
@@ -1223,6 +1274,7 @@ export class SistemaCartas {
                                 ctx.sala.agregarRegistro(
                                     `🩸 ¡${Utilidades.obtenerNombreVisual(victima)} recibió un macetazo en la cabeza! (1 de daño)`
                                 );
+                                ctx.sala.reproducirSfx("sfxMacetaGolpe");
                                 ctx.sala.sistemaCombate.procesarDano(victima, ctx.jugador, 1, "MACETA", {
                                     cartaOrigen: ctx.carta
                                 });
@@ -1510,7 +1562,8 @@ export class SistemaCartas {
                             if (idx !== -1) afectada = victima.mano.splice(idx, 1)[0] ?? null;
                         }
                         if (afectada) {
-                            ctx.sala.descartarCarta(afectada, victima, "cocoroch");
+                            const motivoDescarte = zona === "equip" ? "cocoroch_equipamiento" : "cocoroch";
+                            ctx.sala.descartarCarta(afectada, victima, motivoDescarte);
                             ctx.sala.agregarRegistro(`🗑️ ${victima.nombre} descartó ${afectada.nombre}.`);
                         }
                     }
@@ -1877,7 +1930,7 @@ export class SistemaCartas {
                 ctx.sala.agregarRegistro(
                     `🃏 ${Utilidades.obtenerNombreVisual(ctx.jugador)} usó Cofre legendario y conjuró una carta aleatoria del juego.`
                 );
-                ctx.sala.reproducirSfx("sfxCofreSupermagico");
+                ctx.sala.reproducirSfx("sfxCofreLegendario");
             }
         });
 
@@ -1896,6 +1949,7 @@ export class SistemaCartas {
                 const nombreVictima = Utilidades.obtenerNombreVisual(victima);
 
                 ctx.sala.agregarRegistro(`✉️ ${nombreRemitente} le envió un correo a ${nombreVictima}.`);
+                ctx.sala.reproducirSfx("sfxCorreoEnviado");
 
                 ctx.sala.sistemaInteracciones.encolarInteraccion(
                     {
@@ -1909,7 +1963,7 @@ export class SistemaCartas {
                         ],
                         onResponder: (idAccion) => {
                             if (idAccion === "correo_aceptar") {
-                                ctx.sala.reproducirSfx("explosion");
+                                ctx.sala.reproducirSfx("sfxCorreoExplosivo");
                                 ctx.sala.agregarRegistro(
                                     `💥 ¡BOOM! El paquete de ${nombreRemitente} era un Correo explosivo. ${nombreVictima} recibe 1 de daño.`
                                 );
@@ -1962,6 +2016,7 @@ export class SistemaCartas {
                         // Consumimos la carta "Correo" ahora que confirmó el envío
                         this.consumirCartaDiferida(ctx.idJugador, ctx.jugador, ctx.carta);
                         ctx.sala.agregarRegistro(`✉️ ${nombreRemitente} le envió un correo a ${nombreVictima}.`);
+                        ctx.sala.reproducirSfx("sfxCorreoEnviado");
 
                         // Mismo panel visual y mismas opciones que Correo explosivo
                         ctx.sala.sistemaInteracciones.encolarInteraccion(
@@ -1978,6 +2033,7 @@ export class SistemaCartas {
                                     if (idAccion === "correo_aceptar") {
                                         if (Utilidades.eliminarCartaDeLaMano(ctx.jugador, cartaAEnviar)) {
                                             victima.mano.push(cartaAEnviar);
+                                            ctx.sala.reproducirSfx("sfxCorreoRecibido");
                                             ctx.sala.agregarRegistro(
                                                 `✉️ ${nombreVictima} aceptó el correo de ${nombreRemitente} y recibió: ${cartaAEnviar.nombre}.`
                                             );

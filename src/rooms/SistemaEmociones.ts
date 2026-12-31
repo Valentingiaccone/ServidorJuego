@@ -7,6 +7,13 @@ export type TipoEmocion = "" | "feliz" | "triste" | "enojado" | "asustado";
 export const NOMBRE_PERSONAJE_ATHENA = "Athena Cykes";
 export const LIMITE_DEPRESION = 3;
 
+const SFX_EMOCION: Readonly<Record<Exclude<TipoEmocion, "">, string>> = {
+    feliz: "sfxFelicidad",
+    enojado: "sfxEnojo",
+    triste: "sfxTristeza",
+    asustado: "sfxAsustado"
+};
+
 export class SistemaEmociones {
     constructor(private sala: IMyRoom) {}
 
@@ -45,7 +52,7 @@ export class SistemaEmociones {
                 j.emocion = "";
                 return;
             }
-            this.recalcularJugador(j);
+            this.recalcularJugador(j, false);
         });
     }
 
@@ -58,7 +65,7 @@ export class SistemaEmociones {
      * 5. Exactamente 1 de vida -> asustado.
      * 6. Cualquier otro caso -> triste.
      */
-    public recalcularJugador(jugador: Jugador | null | undefined): TipoEmocion {
+    public recalcularJugador(jugador: Jugador | null | undefined, emitirSfx: boolean = true): TipoEmocion {
         if (!jugador) return "";
 
         if (!jugador.estaVivo) {
@@ -90,7 +97,13 @@ export class SistemaEmociones {
             nueva = "triste";
         }
 
+        const anterior = jugador.emocion as TipoEmocion;
         jugador.emocion = nueva;
+
+        if (emitirSfx && anterior !== "" && anterior !== nueva) {
+            this.sala.reproducirSfx(SFX_EMOCION[nueva]);
+        }
+
         return nueva;
     }
 

@@ -1597,7 +1597,7 @@ export class Pedro implements IPersonaje {
                     if (nivel > 0) {
                         ctx.victima.number.set("pedroCrecimiento", nivel - 1);
                         sala.agregarRegistro(`🌿 ${Utilidades.obtenerNombreVisual(ctx.victima)} decrece ${nivel - 1}/5.`);
-                        sala.reproducirSfx("oscuro-pedro");
+                        sala.reproducirSfx("sfxPedroEncogiendose");
                     }
                 }
             }
@@ -2116,7 +2116,7 @@ export class GeiruToneido implements IPersonaje {
     nombre = "Geiru Toneido";
     habilidad = "Payasa:\nAl inicio del turno: conjura una Horda de Bloons.";
     vidasBase = 4;
-    sfxMuerte: [string, boolean] = ["muerteGeiru", false];
+    sfxMuerte: [string, boolean] = ["sfxGeiruMuerte", false];
     sfxDefault = "sfxGeiru";
 
     onIniciarTurno(sala: IMyRoom, miJugador: Jugador): void {
@@ -3152,7 +3152,7 @@ export class Dynamike implements IPersonaje {
         sala.agregarRegistro(
             `🧨 ¡${Utilidades.obtenerNombreVisual(ctx.atacante)} le colocó una Mini dinamita a ${Utilidades.obtenerNombreVisual(ctx.victima)}!`
         );
-        sala.reproducirSfx("dinamita");
+        sala.reproducirSfx("sfxMiniDinamita");
     }
 
     modificarRuletaLocal(_sala: IMyRoom, ctx: IContextoRuleta): void {
@@ -3253,7 +3253,7 @@ export class Otis implements IPersonaje {
         sala.agregarRegistro(
             `🔇 ¡${Utilidades.obtenerNombreVisual(ctx.atacante)} bloqueó las habilidades de ${Utilidades.obtenerNombreVisual(ctx.victima)}!`
         );
-        sala.reproducirSfx("sfxOtisBloqueo");
+        sala.reproducirSfx("sfxBloqueo");
     }
 }
 
@@ -3334,7 +3334,7 @@ export class Rico implements IPersonaje {
         sala.agregarRegistro(
             `🤖 ¡El disparo de ${Utilidades.obtenerNombreVisual(atacante)} rebotó hacia ${Utilidades.obtenerNombreVisual(nuevoObjetivo)}!`
         );
-        sala.reproducirSfx("sfxRicoRebote");
+        sala.reproducirSfx("sfxRicoHabilidad");
 
         sala.sistemaCombate.encolarAtaqueBang({
             ...opts,
@@ -3393,7 +3393,7 @@ export class Sprout implements IPersonaje {
         if (!ctx.victima.estaVivo) return;
         Utilidades.invocarNpcEnMesa(sala, ctx.victima, "Enredadera", 1, 0, "horario");
         Utilidades.invocarNpcEnMesa(sala, ctx.victima, "Enredadera", 1, 0, "antihorario");
-        sala.reproducirSfx("sfxSproutEnredadera");
+        sala.reproducirSfx("sfxEnredaderaSproutHabilidad");
     }
 
     ignorarEnDistanciaFisica(_sala: IMyRoom, _atacante: Jugador, candidatoIntermedio: Jugador): boolean {
@@ -3474,16 +3474,21 @@ export class Bolt implements IPersonaje {
         if (!jugador.estaVivo) return;
 
         Utilidades.moverPosicionFisica(sala, jugador, "antihorario");
-        const turbo = (jugador.number.get("boltTurbo") ?? 0) + 1;
+        const turboAntes = jugador.number.get("boltTurbo") ?? 0;
+        const turbo = turboAntes + 1;
         jugador.number.set("boltTurbo", turbo);
 
         if (turbo >= 5) {
             jugador.spriteAvatarOpcional = "Bolt 5";
+            if (turboAntes < 5) {
+                sala.reproducirSfx("sfxBoltFase3");
+            }
         } else if (turbo >= 3) {
             jugador.spriteAvatarOpcional = "Bolt 3";
+            if (turboAntes < 3) {
+                sala.reproducirSfx("sfxBoltFase2");
+            }
         }
-
-        sala.reproducirSfx("sfxBoltTurbo");
     }
 
     onPasarTurno(sala: IMyRoom, jugador: Jugador): void {
@@ -3587,7 +3592,7 @@ export class Wiwawowi implements IPersonaje {
         sala.agregarRegistro(
             `👨‍🌾👽 ¡${Utilidades.obtenerNombreVisual(jugador)} y Marciano sincronizaron (${jugadasBob} cartas)! Ambos mejoran un equipamiento, se curan 1 y roban 2 cartas.`
         );
-        sala.reproducirSfx("sfxFarmerBob");
+        sala.reproducirSfx("sfxFarmerBobHabilidad");
     }
 }
 
@@ -3680,7 +3685,7 @@ export class AthenaCykes implements IPersonaje {
         "Pasivas: athenaFeliz, athenaTriste, athenaAsustada.\n" +
         "Boton Widget (2 usos, 1 por turno): afecta a los demás (widgetFeliz, widgetTriste, widgetEnojado, widgetAsustado).";
     sfxDefault = "sfxAthena";
-    sfxMuerte: [string, boolean] = ["sfxAthenaMuerte", false];
+    sfxMuerte: [string, boolean] = ["sfxAthenaMuerte", true];
 
     onAsignar(sala: IMyRoom, jugador: Jugador): void {
         jugador.number.set("athenaWidgetUsos", 2);
@@ -3776,7 +3781,7 @@ export class AthenaCykes implements IPersonaje {
         sala.agregarRegistro(
             `🎧 ¡${Utilidades.obtenerNombreVisual(jugador)} activó Widget! (${nuevosUsos}/2 usos restantes)`
         );
-        sala.reproducirSfx("sfxAthenaWidget");
+        sala.reproducirSfx("sfxAthenaHabilidad");
 
         const objetivos: Array<{ id: string; jugador: Jugador }> = [];
         sala.getJugadores().forEach((j: Jugador, id: string) => {

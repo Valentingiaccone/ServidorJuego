@@ -146,10 +146,10 @@ export class SistemaInteracciones {
             return;
         }
 
-        // Cola vacía: limpiamos estado visual, restauramos música y disparamos callbacks pendientes
+        // Cola vacía: limpiamos estado visual, restauramos música si hubo evento y disparamos callbacks pendientes
         this.sala.state.interaccionActiva.idJugadorObjetivo = "";
         this.sala.state.spriteFlecha = "";
-        this.sala.gestorMusica.actualizarAutomatica();
+        this.sala.gestorMusica.restaurarTrasEvento();
 
         if (this.callbacksColaVacia.length > 0) {
             const pendientes = [...this.callbacksColaVacia];
@@ -298,7 +298,7 @@ export class SistemaInteracciones {
 
             this.sala.state.cartasTienda.clear();
             this.sala.agregarRegistro(`🏪 La tienda de ${nombreTienda} ha cerrado.`);
-            this.sala.gestorMusica.actualizarAutomatica();
+            this.sala.gestorMusica.restaurarTrasEvento();
         };
 
         avanzarTienda();

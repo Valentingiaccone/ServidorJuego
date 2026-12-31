@@ -263,7 +263,7 @@ export class SistemaTurnos {
                     this.sala.agregarRegistro(
                         `💥 ¡BOOM! La ${cartaMini.nombre} explotó encima de ${jugador.nombre}.`
                     );
-                    this.sala.reproducirSfx("explosion");
+                    this.sala.reproducirSfx("sfxMiniDinamitaExplosion");
                     const dano = esPro ? 2 : 1;
                     this.sala.sistemaCombate.procesarDano(jugador, null, dano, "MINI_DINAMITA", {
                         cartaOrigen: carta
